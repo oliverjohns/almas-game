@@ -3,6 +3,7 @@
   import { game } from '$stores/game';
   import { settings } from '$stores/settings';
   import Cell from './Cell.svelte';
+  import CageOverlay from './CageOverlay.svelte';
   import NumberPad from './NumberPad.svelte';
   import type { CellIndex, Move, Puzzle, GameState } from '$engine/types';
   import { MAX_CAGE_SIZE } from '$engine/types';
@@ -127,6 +128,7 @@
     </header>
 
     <div class="grid-wrap">
+      <div class="grid-inner">
       <div
         class="grid"
         style:grid-template-columns={`repeat(${puzzle.cols}, 1fr)`}
@@ -144,7 +146,8 @@
           />
         {/each}
       </div>
-      <!-- cage borders drawn via an SVG overlay computed in Task 17 -->
+        <CageOverlay {puzzle} />
+      </div>
     </div>
 
     <NumberPad
@@ -183,12 +186,19 @@
     place-items: center;
     min-height: 0;
   }
+  .grid-inner {
+    position: relative;
+    width: min(100%, calc(100vh - 220px));
+    aspect-ratio: 1 / 1;
+  }
+  .grid-inner .grid {
+    width: 100%;
+    height: 100%;
+  }
   .grid {
     display: grid;
     gap: var(--grid-gap);
     background: var(--ink-faint);
-    width: min(100%, calc(100vh - 220px));
-    aspect-ratio: 1 / 1;
     padding: var(--grid-gap);
     border: 1px solid var(--ink-faint);
   }
