@@ -2,7 +2,7 @@
 import type { CellIndex, Puzzle } from './types';
 import { MAX_CAGE_SIZE } from './types';
 import { indexOf } from './rules';
-import { isUnique, solveWithTechniques } from './solver';
+import { isUnique, solveRandom, solveWithTechniques } from './solver';
 
 type Rng = () => number;
 
@@ -31,8 +31,10 @@ export function partition(rows: number, cols: number, rng: Rng): CellIndex[][] {
   const owner = new Array<number>(total).fill(-1); // cage index per cell
   const cages: CellIndex[][] = [];
 
-  // target average cage size ~3.5, with size drawn from a small bag
-  const sizeBag = [2, 3, 3, 3, 4, 4, 4, 5, 5]; // biased toward 3-4
+  // target average cage size ~3.3, biased heavily toward 3-4. Size-5 cages
+  // crowd touching-rule constraints; size-1 cages are avoided entirely. Size-2
+  // is rare because it forces a pair of distinct values with no slack.
+  const sizeBag = [2, 3, 3, 3, 3, 3, 4, 4, 4, 4, 5];
 
   const order = shuffle(
     Array.from({ length: total }, (_, i) => i),
@@ -91,52 +93,15 @@ export function partition(rows: number, cols: number, rng: Rng): CellIndex[][] {
 export type { Rng };
 
 // === fill ===
+// Delegate to the solver with randomized value ordering. The solver's
+// stronger propagation (hidden singles + constraint checks) makes this
+// dramatically faster than a naive random-first backtracking fill on
+// larger grids.
 
 export function fill(puzzle: Puzzle, rng: Rng): Record<CellIndex, number> | null {
+  // scale budget with cell count — larger grids need more search room
   const total = puzzle.rows * puzzle.cols;
-  const order = shuffle(Array.from({ length: total }, (_, i) => i), rng);
-  const values: Record<CellIndex, number> = {};
-
-  function valid(cell: CellIndex, v: number): boolean {
-    const cage = puzzle.cages.find((cg) => cg.includes(cell))!;
-    if (v < 1 || v > cage.length) return false;
-    for (const other of cage) {
-      if (other !== cell && values[other] === v) return false;
-    }
-    // touching check (orthogonal + diagonal)
-    const r = Math.floor(cell / puzzle.cols);
-    const c = cell % puzzle.cols;
-    for (let dr = -1; dr <= 1; dr++) {
-      for (let dc = -1; dc <= 1; dc++) {
-        if (dr === 0 && dc === 0) continue;
-        const nr = r + dr;
-        const nc = c + dc;
-        if (nr < 0 || nc < 0 || nr >= puzzle.rows || nc >= puzzle.cols) continue;
-        if (values[nr * puzzle.cols + nc] === v) return false;
-      }
-    }
-    return true;
-  }
-
-  function recurse(i: number): boolean {
-    if (i === order.length) return true;
-    const cell = order[i];
-    const cage = puzzle.cages.find((cg) => cg.includes(cell))!;
-    const choices = shuffle(
-      Array.from({ length: cage.length }, (_, k) => k + 1),
-      rng,
-    );
-    for (const v of choices) {
-      if (valid(cell, v)) {
-        values[cell] = v;
-        if (recurse(i + 1)) return true;
-        delete values[cell];
-      }
-    }
-    return false;
-  }
-
-  return recurse(0) ? values : null;
+  return solveRandom(puzzle, rng, Math.max(20_000, total * 1500));
 }
 
 // === dig ===
@@ -145,16 +110,21 @@ export function dig(
   puzzle: Puzzle,
   solved: Record<CellIndex, number>,
   rng: Rng,
+  targetClueRatio = 0,
 ): Record<CellIndex, number> {
   const total = puzzle.rows * puzzle.cols;
   const givens: Record<CellIndex, number> = { ...solved };
   const order = shuffle(Array.from({ length: total }, (_, i) => i), rng);
+  const minClues = Math.max(1, Math.ceil(total * targetClueRatio));
 
   for (const cell of order) {
+    if (Object.keys(givens).length <= minClues) break;
     const v = givens[cell];
     delete givens[cell];
     const candidate: Puzzle = { ...puzzle, givens };
-    if (!isUnique(candidate)) {
+    // Tight node budget during dig: if isUnique exceeds it, treat as non-unique
+    // and restore. Final generatePuzzle check uses the default budget.
+    if (!isUnique(candidate, 2_000)) {
       givens[cell] = v; // restore
     }
   }
@@ -192,10 +162,22 @@ export interface GenerateOpts {
   id: string;
   rng: Rng;
   maxAttempts?: number;
+  targetClueRatio?: number;
 }
+
+// Target clue ratios per chapter — higher chapter = fewer clues = harder.
+const DEFAULT_CLUE_RATIO: Record<number, number> = {
+  1: 0.55,
+  2: 0.48,
+  3: 0.42,
+  4: 0.38,
+  5: 0.34,
+  6: 0.30,
+};
 
 export function generatePuzzle(opts: GenerateOpts): Puzzle {
   const maxAttempts = opts.maxAttempts ?? 40;
+  const clueRatio = opts.targetClueRatio ?? DEFAULT_CLUE_RATIO[opts.chapter] ?? 0.4;
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const cages = partition(opts.rows, opts.cols, opts.rng);
     const scaffold: Puzzle = {
@@ -209,9 +191,11 @@ export function generatePuzzle(opts: GenerateOpts): Puzzle {
     };
     const filled = fill(scaffold, opts.rng);
     if (!filled) continue;
-    const givens = dig(scaffold, filled, opts.rng);
+    const givens = dig(scaffold, filled, opts.rng, clueRatio);
     const candidate: Puzzle = { ...scaffold, givens };
-    if (!isUnique(candidate)) continue;
+    const total = opts.rows * opts.cols;
+    // Scale uniqueness budget with grid size for final verification
+    if (!isUnique(candidate, Math.max(10_000, total * 600))) continue;
     const solvedCells = opts.rows * opts.cols - Object.keys(givens).length;
     const multipliers = [6, 8, 10, 14, 20, 28];
     const parTimeSec = Math.round(solvedCells * multipliers[opts.chapter - 1]);

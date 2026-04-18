@@ -55,15 +55,16 @@ function initialDomains(puzzle: Puzzle, cells: Cell[]): Set<number>[] {
 function propagate(
   domains: Set<number>[],
   cells: Cell[],
+  cages: CellIndex[][],
 ): boolean {
   let changed = true;
   while (changed) {
     changed = false;
+    // naked singles: cell with domain of size 1 forces elimination in cage mates + neighbors
     for (let c = 0; c < cells.length; c++) {
       if (domains[c].size === 0) return false;
       if (domains[c].size === 1) {
         const [v] = domains[c];
-        // eliminate v from cage mates and touching neighbors
         for (const m of cells[c].cageMates) {
           if (domains[m].delete(v)) changed = true;
           if (domains[m].size === 0) return false;
@@ -71,6 +72,26 @@ function propagate(
         for (const n of cells[c].neighbors) {
           if (domains[n].delete(v)) changed = true;
           if (domains[n].size === 0) return false;
+        }
+      }
+    }
+    // hidden singles in cage: a value that can fit in only one cell of a cage
+    for (let ci = 0; ci < cages.length; ci++) {
+      const cage = cages[ci];
+      for (let v = 1; v <= cage.length; v++) {
+        let onlyCell = -1;
+        let count = 0;
+        for (const cell of cage) {
+          if (domains[cell].has(v)) {
+            onlyCell = cell;
+            count++;
+            if (count > 1) break;
+          }
+        }
+        if (count === 0) return false;
+        if (count === 1 && domains[onlyCell].size > 1) {
+          domains[onlyCell] = new Set([v]);
+          changed = true;
         }
       }
     }
@@ -96,39 +117,71 @@ function pickUnresolved(domains: Set<number>[]): number {
   return best;
 }
 
+// Hard cap on search nodes explored. If exceeded, search returns null and
+// callers treat the puzzle as non-unique / unsolvable under the budget. This
+// prevents pathological puzzles from hanging the generator.
+const DEFAULT_NODE_LIMIT = 10_000;
+
+interface SearchState {
+  solutions: number;
+  nodes: number;
+  nodeLimit: number;
+  aborted: boolean;
+}
+
 function backtrack(
   domains: Set<number>[],
   cells: Cell[],
-  countLimit: number,
-  counter: { count: number },
+  cages: CellIndex[][],
+  solutionLimit: number,
+  state: SearchState,
   findAll: boolean,
+  rng?: () => number,
 ): Set<number>[] | null {
-  if (!propagate(domains, cells)) return null;
+  if (state.aborted) return null;
+  state.nodes++;
+  if (state.nodes > state.nodeLimit) {
+    state.aborted = true;
+    return null;
+  }
+  if (!propagate(domains, cells, cages)) return null;
 
   const next = pickUnresolved(domains);
   if (next === -1) {
-    counter.count++;
+    state.solutions++;
     return findAll ? null : domains;
   }
 
   let firstResult: Set<number>[] | null = null;
-  const values = [...domains[next]];
+  let values = [...domains[next]];
+  if (rng) {
+    // Fisher-Yates shuffle for randomized solution search
+    for (let i = values.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [values[i], values[j]] = [values[j], values[i]];
+    }
+  }
   for (const v of values) {
     if (!findAll && firstResult) break;
-    if (counter.count >= countLimit) break;
+    if (state.solutions >= solutionLimit) break;
+    if (state.aborted) break;
     const clone = cloneDomains(domains);
     clone[next] = new Set([v]);
-    const r = backtrack(clone, cells, countLimit, counter, findAll);
+    const r = backtrack(clone, cells, cages, solutionLimit, state, findAll, rng);
     if (r && !firstResult) firstResult = r;
   }
   return firstResult;
 }
 
+function newSearchState(nodeLimit = DEFAULT_NODE_LIMIT): SearchState {
+  return { solutions: 0, nodes: 0, nodeLimit, aborted: false };
+}
+
 export function solve(puzzle: Puzzle): Record<CellIndex, number> | null {
   const cells = buildCellTable(puzzle);
   const domains = initialDomains(puzzle, cells);
-  const counter = { count: 0 };
-  const result = backtrack(domains, cells, 1, counter, false);
+  const state = newSearchState();
+  const result = backtrack(domains, cells, puzzle.cages, 1, state, false);
   if (!result) return null;
   const out: Record<CellIndex, number> = {};
   for (let c = 0; c < result.length; c++) {
@@ -138,12 +191,27 @@ export function solve(puzzle: Puzzle): Record<CellIndex, number> | null {
   return out;
 }
 
-export function isUnique(puzzle: Puzzle): boolean {
+export function isUnique(puzzle: Puzzle, nodeLimit = DEFAULT_NODE_LIMIT): boolean {
   const cells = buildCellTable(puzzle);
   const domains = initialDomains(puzzle, cells);
-  const counter = { count: 0 };
-  backtrack(domains, cells, 2, counter, true);
-  return counter.count === 1;
+  const state = newSearchState(nodeLimit);
+  backtrack(domains, cells, puzzle.cages, 2, state, true);
+  if (state.aborted) return false; // treat unresolved as non-unique
+  return state.solutions === 1;
+}
+
+export function solveRandom(puzzle: Puzzle, rng: () => number, nodeLimit = DEFAULT_NODE_LIMIT): Record<CellIndex, number> | null {
+  const cells = buildCellTable(puzzle);
+  const domains = initialDomains(puzzle, cells);
+  const state = newSearchState(nodeLimit);
+  const result = backtrack(domains, cells, puzzle.cages, 1, state, false, rng);
+  if (!result) return null;
+  const out: Record<CellIndex, number> = {};
+  for (let c = 0; c < result.length; c++) {
+    const [v] = result[c];
+    out[c] = v;
+  }
+  return out;
 }
 
 export interface SolveTrace {
@@ -235,8 +303,8 @@ export function solveWithTechniques(puzzle: Puzzle): SolveTrace {
   // fall back to search, record as chain if it resolves without branch;
   // speculative if it branches
   const startStuck = cells.filter((_, c) => domains[c].size > 1).length;
-  const counter = { count: 0 };
-  const result = backtrack(cloneDomains(domains), cells, 1, counter, false);
+  const state = newSearchState();
+  const result = backtrack(cloneDomains(domains), cells, puzzle.cages, 1, state, false);
   if (!result) return { solved: false, techniques: counts };
 
   if (startStuck <= 2) counts.chain++;
