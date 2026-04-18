@@ -3,6 +3,7 @@ import { writable, get } from 'svelte/store';
 import type { GameState, Puzzle, Move } from '$engine/types';
 import { createInitialState, applyMove, undo as undoFn, redo as redoFn } from '$engine/board';
 import { errorsOn, isSolved } from '$engine/rules';
+import { solve } from '$engine/solver';
 import { load, save, saveDebounced } from '$persistence/storage';
 import { mergeResult } from '$engine/progress';
 import { recordResult } from './campaign';
@@ -65,7 +66,27 @@ export const game = {
     });
   },
   useHint(): void {
-    // implemented in a later task once we can compute the next deducible cell
+    const c = get(ctx);
+    if (!c.puzzle || !c.state) return;
+    if (c.state.hintsUsed >= 3) return;
+    const solved = solve(c.puzzle);
+    if (!solved) return;
+    const total = c.puzzle.rows * c.puzzle.cols;
+    // prefer empty cells where the solver has most confidence (smallest current
+    // domain). We approximate by picking any empty non-given cell.
+    let target: number | null = null;
+    for (let i = 0; i < total; i++) {
+      if (c.puzzle.givens[i] !== undefined) continue;
+      if (c.state.values[i] !== undefined) continue;
+      target = i;
+      break;
+    }
+    if (target === null) return;
+    const value = solved[target];
+    const move: Move = { kind: 'set', cell: target, prev: null, next: value, hint: true };
+    const next = applyMove(c.state, c.puzzle, move);
+    const newState = { ...next, hintsUsed: c.state.hintsUsed + 1 };
+    ctx.set({ puzzle: c.puzzle, state: newState });
   },
   errors(): Set<number> {
     const c = get(ctx);

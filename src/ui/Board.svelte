@@ -125,6 +125,15 @@
       <span class="timer">{formatTime(gs.elapsedSec)}</span>
       <button onclick={() => game.undo()} disabled={gs.historyIndex === 0}>↶</button>
       <button onclick={() => game.redo()} disabled={gs.historyIndex >= gs.history.length}>↷</button>
+      {#if $settings.hintsEnabled}
+        <button
+          class="hint"
+          onclick={() => game.useHint()}
+          disabled={gs.hintsUsed >= 3}
+        >
+          ?<span class="remaining">{3 - gs.hintsUsed}</span>
+        </button>
+      {/if}
     </header>
 
     <div class="grid-wrap">
@@ -180,6 +189,20 @@
   header .timer { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--ink-soft); }
   header button { min-width: 36px; min-height: 36px; background: none; border: 1px solid var(--ink-faint); border-radius: 8px; cursor: pointer; color: var(--ink); }
   header button:disabled { opacity: 0.3; cursor: default; }
+  header .hint {
+    position: relative;
+    padding-right: 14px;
+  }
+  header .hint .remaining {
+    font-size: 0.65rem;
+    position: absolute;
+    top: -4px;
+    right: -2px;
+    background: var(--accent);
+    color: var(--paper);
+    border-radius: 8px;
+    padding: 0 4px;
+  }
   .grid-wrap {
     flex: 1;
     display: grid;
