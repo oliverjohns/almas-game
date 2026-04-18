@@ -53,3 +53,45 @@ export function isValidMove(
 
   return true;
 }
+
+export function errorsOn(state: GameState, puzzle: Puzzle): Set<CellIndex> {
+  const errs = new Set<CellIndex>();
+  const total = puzzle.rows * puzzle.cols;
+  for (let cell = 0; cell < total; cell++) {
+    const v = state.values[cell];
+    if (v === undefined) continue;
+
+    const cage = cageOf(puzzle, cell);
+    if (v < 1 || v > cage.length) {
+      errs.add(cell);
+      continue;
+    }
+
+    // cage duplicate
+    for (const c of cage) {
+      if (c === cell) continue;
+      if (state.values[c] === v) {
+        errs.add(cell);
+        errs.add(c);
+      }
+    }
+
+    // touching duplicate
+    const neighbors = neighborsOf(cell, puzzle.rows, puzzle.cols);
+    for (const n of neighbors) {
+      if (state.values[n] === v) {
+        errs.add(cell);
+        errs.add(n);
+      }
+    }
+  }
+  return errs;
+}
+
+export function isSolved(state: GameState, puzzle: Puzzle): boolean {
+  const total = puzzle.rows * puzzle.cols;
+  for (let i = 0; i < total; i++) {
+    if (state.values[i] === undefined) return false;
+  }
+  return errorsOn(state, puzzle).size === 0;
+}
