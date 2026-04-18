@@ -19,7 +19,7 @@
     onTap,
   }: Props = $props();
 
-  const rows = Math.ceil(Math.sqrt(maxCageSize));
+  const rows = $derived(Math.ceil(Math.sqrt(maxCageSize)));
 </script>
 
 <button
