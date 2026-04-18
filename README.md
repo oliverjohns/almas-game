@@ -5,17 +5,17 @@ A tectonic (Suguru) puzzle game. PWA, offline-first.
 ## Develop
 
     bun install
-    bun dev
+    bun run dev
 
 ## Test
 
-    bun test
+    bun run test
 
 ## Generate campaign puzzles
 
-    bun generate
+    bun run generate
 
 ## Build + preview
 
-    bun build
-    bun preview
+    bun run build
+    bun run preview
