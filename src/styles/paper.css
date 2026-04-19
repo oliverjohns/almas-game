@@ -11,6 +11,16 @@
   --error: #b4414b;
   --lock: #c4bdb0;
 
+  /* cage backgrounds — dusty pastels that sit calmly on paper and
+     remain distinguishable from each other without shouting. Ordered so
+     successive colors feel as different as possible by hue. */
+  --cage-0: #f2e6d6;   /* warm cream */
+  --cage-1: #dfe6d4;   /* pale sage */
+  --cage-2: #e2dbec;   /* pale lavender */
+  --cage-3: #eed9d5;   /* faded rose */
+  --cage-4: #d5e1eb;   /* dusty sky */
+  --cage-5: #ecdcc8;   /* soft peach */
+
   /* typography */
   --font-body: 'Iowan Old Style', 'Palatino Linotype', 'Georgia', serif;
   --font-ui: 'Inter', system-ui, sans-serif;

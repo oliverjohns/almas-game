@@ -7,6 +7,7 @@
   import NumberPad from './NumberPad.svelte';
   import type { CellIndex, Move, Puzzle, GameState } from '$engine/types';
   import { MAX_CAGE_SIZE } from '$engine/types';
+  import { colorForCell } from '$engine/coloring';
 
   interface Props {
     onExit: () => void;
@@ -37,6 +38,7 @@
   const maxCageSize = $derived(
     puzzle ? Math.max(...puzzle.cages.map((c) => c.length)) : MAX_CAGE_SIZE,
   );
+  const cellColors = $derived(puzzle ? colorForCell(puzzle) : []);
 
   function tap(cell: CellIndex) {
     if (!puzzle) return;
@@ -151,6 +153,7 @@
             isSelected={selected === cell}
             isError={errors.has(cell)}
             maxCageSize={maxCageSize}
+            cageColor={cellColors[cell] ?? 0}
             onTap={() => tap(cell)}
           />
         {/each}
@@ -220,9 +223,16 @@
   }
   .grid {
     display: grid;
-    gap: var(--grid-gap);
+    gap: 0;
     background: var(--ink-faint);
-    padding: var(--grid-gap);
-    border: 1px solid var(--ink-faint);
+    padding: 0;
+    border: 1px solid var(--ink-soft);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  /* thin internal dividers between cells within the same cage —
+     rendered by letting the gridline show through a 1px gap */
+  .grid :global(.cell) {
+    box-shadow: inset 0 0 0 0.5px rgba(36, 33, 29, 0.15);
   }
 </style>

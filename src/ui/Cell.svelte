@@ -6,6 +6,7 @@
     isSelected: boolean;
     isError: boolean;
     maxCageSize: number;
+    cageColor: number;
     onTap: () => void;
   }
 
@@ -16,6 +17,7 @@
     isSelected,
     isError,
     maxCageSize,
+    cageColor,
     onTap,
   }: Props = $props();
 
@@ -24,7 +26,7 @@
 
 <button
   type="button"
-  class="cell"
+  class="cell cage-{cageColor}"
   class:selected={isSelected}
   class:given={isGiven}
   class:error={isError}
@@ -54,12 +56,18 @@
     font-family: var(--font-body);
     display: grid;
     place-items: center;
-    transition: background var(--dur-fast) var(--ease);
+    transition: background var(--dur-fast) var(--ease), filter var(--dur-fast) var(--ease);
   }
+  .cell.cage-0 { background: var(--cage-0); }
+  .cell.cage-1 { background: var(--cage-1); }
+  .cell.cage-2 { background: var(--cage-2); }
+  .cell.cage-3 { background: var(--cage-3); }
+  .cell.cage-4 { background: var(--cage-4); }
+  .cell.cage-5 { background: var(--cage-5); }
   .cell.selected {
-    background: var(--accent-wash);
-    outline: 1px solid var(--accent);
-    outline-offset: -1px;
+    filter: brightness(0.94);
+    outline: 1.5px solid var(--accent);
+    outline-offset: -2px;
   }
   .cell.error .value {
     color: var(--error);

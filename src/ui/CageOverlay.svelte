@@ -59,9 +59,9 @@
   .cage-overlay path {
     fill: none;
     stroke: var(--ink);
-    stroke-width: 0.05;
-    stroke-linejoin: miter;
-    stroke-linecap: square;
+    stroke-width: 2.5;
+    stroke-linejoin: round;
+    stroke-linecap: round;
     vector-effect: non-scaling-stroke;
   }
 </style>
