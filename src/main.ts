@@ -9,4 +9,8 @@ const app = mount(App, { target: el });
 
 registerSW({ immediate: true });
 
+if (import.meta.env.DEV) {
+  import('./dev').then((m) => m.installDevHelpers());
+}
+
 export default app;

@@ -17,6 +17,10 @@
 
   onMount(async () => {
     await loadCampaign();
+    if (import.meta.env.DEV) {
+      (window as any).__almasGoToBoard = (p: Puzzle) => openLevel(p);
+      (window as any).__almasGoToMap = () => (mode = 'map');
+    }
   });
 
   game.subscribe((c) => {
