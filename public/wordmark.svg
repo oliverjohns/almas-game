@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 96" aria-label="Almas">
+  <!-- diamond glyph -->
+  <g transform="translate(48 48)">
+    <g transform="rotate(45)" stroke="#3f3cbb" stroke-width="3" fill="none" stroke-linejoin="round">
+      <rect x="-22" y="-22" width="44" height="44" rx="3"/>
+      <rect x="-11" y="-11" width="22" height="22" rx="2" stroke-width="2"/>
+    </g>
+  </g>
+  <!-- wordmark text, rendered as real text so it inherits system fonts -->
+  <text x="104" y="68"
+        font-family="'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif"
+        font-size="64"
+        font-weight="400"
+        letter-spacing="2"
+        fill="#24211d">Almas</text>
+</svg>

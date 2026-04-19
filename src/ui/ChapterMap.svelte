@@ -22,14 +22,14 @@
 
 <div class="map">
   <header>
-    <h1>Almas</h1>
+    <img class="wordmark" src="{import.meta.env.BASE_URL}wordmark.svg" alt="Almas" />
     <button class="gear" onclick={onOpenSettings} aria-label="settings">⚙</button>
   </header>
   <div class="strip">
     {#each Object.entries(chapters) as [chStr, list]}
       {@const ch = Number(chStr)}
-      <section class="chapter">
-        <h2>Chapter {ch}</h2>
+      <section class="chapter chapter-{((ch - 1) % 6)}">
+        <h2><span class="dot"></span>Chapter {ch}</h2>
         <ol>
           {#each list as p (p.id)}
             {@const locked = !$unlockedIds.has(p.id)}
@@ -62,12 +62,10 @@
     justify-content: space-between;
     margin-bottom: 24px;
   }
-  h1 {
-    font-family: var(--font-body);
-    font-weight: 400;
-    letter-spacing: 0.03em;
-    font-size: 2rem;
-    margin: 0;
+  .wordmark {
+    height: 52px;
+    width: auto;
+    display: block;
   }
   .gear {
     background: none;
@@ -90,10 +88,26 @@
     font-family: var(--font-ui);
     font-size: 0.8rem;
     text-transform: uppercase;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.12em;
     color: var(--ink-soft);
     margin: 0 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
   }
+  .chapter h2 .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    border: 1.5px solid var(--ink-soft);
+  }
+  .chapter-0 h2 .dot { background: var(--cage-0); }
+  .chapter-1 h2 .dot { background: var(--cage-1); }
+  .chapter-2 h2 .dot { background: var(--cage-2); }
+  .chapter-3 h2 .dot { background: var(--cage-3); }
+  .chapter-4 h2 .dot { background: var(--cage-4); }
+  .chapter-5 h2 .dot { background: var(--cage-5); }
   ol {
     list-style: none;
     padding: 0;
@@ -103,20 +117,30 @@
   }
   button {
     width: 100%;
-    padding: 12px;
+    padding: 14px 16px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     background: var(--paper-soft);
-    border: 1px solid var(--ink-faint);
+    border: 1.5px solid var(--ink-soft);
     border-radius: var(--radius);
     cursor: pointer;
     color: var(--ink);
     font-family: var(--font-ui);
+    font-weight: 500;
+    transition: transform var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+    box-shadow: 0 1px 0 rgba(36, 33, 29, 0.08);
+  }
+  button:not(.locked):hover {
+    transform: translateY(-1px);
+    box-shadow: 0 3px 0 rgba(36, 33, 29, 0.12);
   }
   button.locked {
-    opacity: 0.4;
+    opacity: 0.35;
     cursor: default;
+    border-style: dashed;
+    border-color: var(--ink-faint);
+    background: transparent;
   }
-  .num { font-variant-numeric: tabular-nums; }
+  .num { font-variant-numeric: tabular-nums; color: var(--ink-soft); }
 </style>
