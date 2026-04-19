@@ -72,21 +72,32 @@
   .cell.error .value {
     color: var(--error);
   }
+  /* givens: printed, heavier, in ink — cannot be changed */
   .cell.given .value {
-    font-weight: 600;
+    font-weight: 700;
+    color: var(--ink);
   }
+  /* player-entered values: lighter weight, indigo, like pencil filled-in */
   .value {
     font-size: clamp(1.2rem, 5vw, 2rem);
     line-height: 1;
+    font-weight: 400;
+    color: var(--accent);
+    font-style: italic;
+  }
+  .cell.given .value {
+    font-style: normal;
   }
   .marks {
     display: grid;
-    gap: 1px;
-    width: 80%;
-    height: 80%;
-    color: var(--ink-faint);
-    font-size: 0.55em;
+    gap: 2px;
+    width: 88%;
+    height: 88%;
+    color: var(--ink-soft);
+    font-size: clamp(0.7rem, 2.2vw, 1rem);
+    font-weight: 500;
     line-height: 1;
+    font-family: var(--font-ui);
   }
   .mark {
     display: grid;
