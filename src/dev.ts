@@ -3,6 +3,7 @@ import { get } from 'svelte/store';
 import { puzzles, completed, recordResult } from '$stores/campaign';
 import { game } from '$stores/game';
 import { solve } from '$engine/solver';
+import { errorsOn, isSolved } from '$engine/rules';
 import type { Move } from '$engine/types';
 import { load, save } from '$persistence/storage';
 
@@ -108,10 +109,36 @@ function unlockAll(): void {
   console.info(`[almasDev] marked all ${list.length} levels 3-star complete.`);
 }
 
+function diagnose(): void {
+  const snap = currentSnapshot();
+  if (!snap || !snap.puzzle || !snap.state) {
+    console.warn('[almasDev] no active puzzle');
+    return;
+  }
+  const { puzzle, state } = snap;
+  const total = puzzle.rows * puzzle.cols;
+  const emptyCells: number[] = [];
+  for (let i = 0; i < total; i++) {
+    if (state.values[i] === undefined) emptyCells.push(i);
+  }
+  const errs = errorsOn(state, puzzle);
+  console.info('[almasDev] diagnose', {
+    puzzleId: puzzle.id,
+    rows: puzzle.rows,
+    cols: puzzle.cols,
+    totalCells: total,
+    filledCells: total - emptyCells.length,
+    emptyCells,
+    errors: [...errs],
+    completedAt: state.completedAt,
+    isSolved: isSolved(state, puzzle),
+  });
+}
+
 function resetAll(): void {
   const all = load();
   save({
-    version: 1,
+    version: 2,
     settings: all.settings,
     inProgress: {},
     completed: {},
@@ -121,8 +148,8 @@ function resetAll(): void {
 }
 
 export function installDevHelpers(): void {
-  (window as any).almasDev = { jumpTo, autoSolve, solveInstantly, unlockAll, resetAll };
+  (window as any).almasDev = { jumpTo, autoSolve, solveInstantly, unlockAll, resetAll, diagnose };
   console.info(
-    '[almasDev] installed. Try: almasDev.jumpTo("ch6-01"), almasDev.autoSolve(), almasDev.solveInstantly(), almasDev.unlockAll(), almasDev.resetAll()',
+    '[almasDev] installed. Try: almasDev.jumpTo("ch3-01"), almasDev.autoSolve(), almasDev.solveInstantly(), almasDev.unlockAll(), almasDev.resetAll(), almasDev.diagnose()',
   );
 }

@@ -14,6 +14,8 @@
   let completionStars = $state<1 | 2 | 3 | null>(null);
   let completionTime = $state(0);
   let currentPuzzle = $state<Puzzle | null>(null);
+  let currentState = $state<import('$engine/types').GameState | null>(null);
+  let dismissedCompletionFor = $state<string | null>(null);
 
   onMount(async () => {
     await loadCampaign();
@@ -25,22 +27,27 @@
 
   game.subscribe((c) => {
     currentPuzzle = c.puzzle;
-    if (c.puzzle && c.state?.completedAt && completionStars === null) {
-      const res = $completed[c.puzzle.id];
-      if (res) {
-        completionStars = res.stars;
-        completionTime = c.state.elapsedSec;
-      }
-    }
+    currentState = c.state;
+  });
+
+  $effect(() => {
+    if (!currentPuzzle || !currentState?.completedAt) return;
+    if (dismissedCompletionFor === currentPuzzle.id) return;
+    const res = $completed[currentPuzzle.id];
+    if (!res) return;
+    completionStars = res.stars;
+    completionTime = currentState.elapsedSec;
   });
 
   function openLevel(p: Puzzle) {
     completionStars = null;
+    dismissedCompletionFor = null;
     game.start(p);
     mode = 'board';
   }
 
   function nextLevel() {
+    if (currentPuzzle) dismissedCompletionFor = currentPuzzle.id;
     completionStars = null;
     const idx = $puzzles.findIndex((p) => p.id === currentPuzzle?.id);
     const next = $puzzles[idx + 1];
@@ -49,6 +56,7 @@
   }
 
   function exitBoard() {
+    if (currentPuzzle) dismissedCompletionFor = currentPuzzle.id;
     completionStars = null;
     mode = 'map';
   }

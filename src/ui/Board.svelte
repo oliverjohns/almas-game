@@ -131,15 +131,19 @@
         <button
           class="hint"
           onclick={() => game.useHint()}
-          disabled={gs.hintsUsed >= 3}
+          disabled={gs.hintsUsed >= 3 && !import.meta.env.DEV}
         >
-          ?<span class="remaining">{3 - gs.hintsUsed}</span>
+          ?<span class="remaining">{import.meta.env.DEV ? '∞' : 3 - gs.hintsUsed}</span>
         </button>
       {/if}
     </header>
 
     <div class="grid-wrap">
-      <div class="grid-inner">
+      <div
+        class="grid-inner"
+        style:aspect-ratio={`${puzzle.cols} / ${puzzle.rows}`}
+        style:width={`min(100%, calc((100dvh - 220px) * ${puzzle.cols} / ${puzzle.rows}))`}
+      >
       <div
         class="grid"
         style:grid-template-columns={`repeat(${puzzle.cols}, 1fr)`}
@@ -214,8 +218,6 @@
   }
   .grid-inner {
     position: relative;
-    width: min(100%, calc(100vh - 220px));
-    aspect-ratio: 1 / 1;
   }
   .grid-inner .grid {
     width: 100%;
