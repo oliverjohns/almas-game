@@ -12,12 +12,9 @@ interface ChapterSpec {
 }
 
 const CHAPTERS: ChapterSpec[] = [
-  { chapter: 1, rows: 5, cols: 5, count: 20 },
-  { chapter: 2, rows: 5, cols: 6, count: 20 },
-  { chapter: 3, rows: 6, cols: 6, count: 20 },
-  { chapter: 4, rows: 6, cols: 7, count: 20 },
-  { chapter: 5, rows: 7, cols: 7, count: 20 },
-  { chapter: 6, rows: 7, cols: 8, count: 20 },
+  { chapter: 1, rows: 8, cols: 8, count: 20 },
+  { chapter: 2, rows: 12, cols: 8, count: 20 },
+  { chapter: 3, rows: 13, cols: 8, count: 20 },
 ];
 
 function seeded(seed: number): () => number {

@@ -42,7 +42,7 @@ export interface Settings {
 }
 
 export interface SaveFile {
-  version: 1;
+  version: 2;
   settings: Settings;
   inProgress: Record<string, GameState>;
   completed: Record<string, LevelResult>;

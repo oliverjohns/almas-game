@@ -22,7 +22,7 @@ describe('storage', () => {
 
   it('returns defaults on empty storage', () => {
     const s = load();
-    expect(s.version).toBe(1);
+    expect(s.version).toBe(2);
     expect(s.settings).toEqual(DEFAULT_SETTINGS);
     expect(s.currentPuzzle).toBeNull();
     expect(s.inProgress).toEqual({});
@@ -30,7 +30,7 @@ describe('storage', () => {
 
   it('round-trips via save+load', () => {
     const f: SaveFile = {
-      version: 1,
+      version: 2,
       settings: { errorHighlight: false, hintsEnabled: true, sound: false },
       inProgress: {},
       completed: { 'ch1-01': { bestTimeSec: 40, stars: 3, firstSolvedAt: 1, solveCount: 1 } },
@@ -50,12 +50,12 @@ describe('storage', () => {
   it('resets on version mismatch', () => {
     fakeStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 99 }));
     const s = load();
-    expect(s.version).toBe(1);
+    expect(s.version).toBe(2);
   });
 
   it('reset() clears the key', () => {
     save({
-      version: 1,
+      version: 2,
       settings: DEFAULT_SETTINGS,
       inProgress: {},
       completed: {},

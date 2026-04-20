@@ -2,7 +2,7 @@
 import { DEFAULT_SETTINGS, type SaveFile } from '$engine/types';
 
 export const STORAGE_KEY = 'almas:save:v1';
-export const CURRENT_VERSION = 1;
+export const CURRENT_VERSION = 2;
 
 function defaults(): SaveFile {
   return {
